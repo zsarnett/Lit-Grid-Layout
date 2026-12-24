@@ -6,10 +6,12 @@ export const getMasonryLayout = (layout: Layout, columns: number): Layout => {
   const sortedLayout: Layout = sortLayout(layout);
   const columnHeights: number[] = new Array(columns).fill(0);
 
-  for (const item of sortedLayout) {
-    if (item.width > columns) {
-      item.width = columns;
-    }
+  for (const layoutItem of sortedLayout) {
+    // Never write to the given items, they can be frozen by the application
+    const item = {
+      ...layoutItem,
+      width: Math.min(layoutItem.width, columns),
+    };
 
     const itemPostion = getMinItemColumn(item, columnHeights, columns);
 
@@ -19,7 +21,7 @@ export const getMasonryLayout = (layout: Layout, columns: number): Layout => {
 
     // Update Columns Heights from new item position
     for (let i = itemPostion.posX; i < itemPostion.posX + item.width; i++) {
-      columnHeights[i] += item.height;
+      columnHeights[i] = itemPostion.posY + item.height;
     }
   }
 
