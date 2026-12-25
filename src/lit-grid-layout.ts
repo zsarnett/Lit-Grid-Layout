@@ -26,10 +26,12 @@ import { condenseLayout } from "./util/condense-layout";
 import { debounce } from "./util/debounce";
 import { findLayoutBottom } from "./util/find-layout-bottom";
 import { fireEvent } from "./util/fire-event";
+import { fitsColumns } from "./util/fits-columns";
 import { fixLayoutBounds } from "./util/fix-layout-bounds";
 import { getMasonryLayout } from "./util/get-masonry-layout";
 import { installResizeObserver } from "./util/install-resize-observer";
 import { moveItem } from "./util/move-item";
+import { placeNewItems } from "./util/place-new-items";
 
 // TODO: Instead of resize handle being a different draggable element. Why not just add a second handle like the Drag and use that
 
@@ -107,7 +109,7 @@ export class LitGridLayout extends LitElement {
 
     if (changedProps.has("layout")) {
       this._setupLayout();
-    } else if (changedProps.has("columns")) {
+    } else if (changedProps.has("columns") && this.layout) {
       this._updateLayout(deepClone(this.layout));
     }
 
@@ -184,10 +186,14 @@ export class LitGridLayout extends LitElement {
     fix = false,
     style = this.sortStyle
   ): void {
-    if (style === "masonry") {
-      this._layout = getMasonryLayout(layout, this.columns);
+    // Work on copies, the given layout can be frozen by the application
+    const items = placeNewItems(layout, this.columns);
+
+    // Only rearrange the items when the layout is too wide for the columns
+    if (style === "masonry" && !fitsColumns(items, this.columns)) {
+      this._layout = getMasonryLayout(items, this.columns);
     } else {
-      const newLayout = fix ? fixLayoutBounds(layout, this.columns) : layout;
+      const newLayout = fix ? fixLayoutBounds(items, this.columns) : items;
       this._layout = condenseLayout(newLayout);
     }
   }
