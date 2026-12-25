@@ -177,7 +177,7 @@ export class LitGridLayout extends LitElement {
     // Dirty check to avoid endless cycles
     if (areLayoutsDifferent(this.layout, this._layout)) {
       this._updateLayout(this.layout, true);
-      fireEvent(this, "layout-changed", { layout: this._layout });
+      fireEvent(this, "layout-changed", { layout: this._copyLayout() });
     }
   }
 
@@ -234,10 +234,7 @@ export class LitGridLayout extends LitElement {
       return;
     }
 
-    fireEvent(this, "item-changed", {
-      item: this._placeholder,
-      layout: this._layout,
-    });
+    this._fireItemChanged();
 
     this._placeholder = undefined;
     this._oldItemLayout = undefined;
@@ -295,14 +292,23 @@ export class LitGridLayout extends LitElement {
       return;
     }
 
-    fireEvent(this, "item-changed", {
-      item: this._placeholder,
-      layout: this._layout,
-    });
+    this._fireItemChanged();
 
     this._placeholder = undefined;
     this._oldItemLayout = undefined;
     this._oldItemIndex = undefined;
+  }
+
+  // Only hand out copies, the application can freeze the layout when it is saved
+  private _copyLayout(): Layout {
+    return this._layout.map((item) => ({ ...item }));
+  }
+
+  private _fireItemChanged(): void {
+    fireEvent(this, "item-changed", {
+      item: { ...this._placeholder! },
+      layout: this._copyLayout(),
+    });
   }
 
   private _renderPlaceHolder(): TemplateResult {
